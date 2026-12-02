@@ -39,14 +39,16 @@ namespace AppForSEII.UT.PistaController_test
             var stockNegativo = new PistaForCreateDTO("Pista Nueva", "10", 25.0, -1, 1);
             var deporteNoExiste = new PistaForCreateDTO("Pista Nueva", "10", 25.0, 2, 99);
             var nombreDuplicado = new PistaForCreateDTO("Pista Futbol", "10", 25.0, 2, 1);
-
+            var deporteNulo = new PistaForCreateDTO("Pista Nueva", "10", 25.0, 2, null);
             return new List<object[]>
             {
                 new object[] { nombreVacio, "¡Error! El nombre de la pista es obligatorio." },
                 new object[] { precioNegativo, "¡Error! El precio no puede ser negativo." },
                 new object[] { stockNegativo, "¡Error! El stock no puede ser negativo." },
                 new object[] { deporteNoExiste, "¡Error! El tipo de deporte con ID '99' no existe." },
-                new object[] { nombreDuplicado, "¡Error! Ya existe una pista con el nombre 'Pista Futbol'." }
+                new object[] { nombreDuplicado, "¡Error! Ya existe una pista con el nombre 'Pista Futbol'." },
+                new object[] { deporteNulo, "¡Error! El tipo de deporte es obligatorio." }
+                
             };
         }
 

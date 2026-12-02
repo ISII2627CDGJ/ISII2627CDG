@@ -25,11 +25,7 @@ namespace AppForSEII.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
         public async Task<ActionResult<ReservaDetailDTO>> GetReserva(int id)
         {
-            if (_context.Reservas == null)
-            {
-                _logger.LogError("Error: La tabla Reservas no existe");
-                return NotFound();
-            }
+           
 
             var reserva = await _context.Reservas
                 .Where(r => r.IdReserva == id)
@@ -156,7 +152,7 @@ namespace AppForSEII.API.Controllers
                         IdPista = pista.IdPista,
                         Cantidad = 1,
                         Precio = (decimal)pista.Precio,
-                        Observaciones = item.Observaciones ?? string.Empty
+                        Observaciones = item.Observaciones!
                     });
 
                     // Rellenar datos en los items DTO para la respuesta final
@@ -178,24 +174,17 @@ namespace AppForSEII.API.Controllers
             // 5. Guardar en la Base de Datos
             _context.Reservas.Add(reserva);
 
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error al guardar la reserva en la base de datos.");
-                return Conflict("Error: " + ex.Message);
-            }
+            // 5. Guardar en la Base de Datos
+            await _context.SaveChangesAsync();
 
             // 6. Generar DTO detallado de respuesta con los datos reales de ApplicationUser
-            var reservaDetail = new ReservaDetailDTO(
+           var reservaDetail = new ReservaDetailDTO(
                 reserva.IdReserva,
-                cliente!.Name ?? string.Empty,
-                cliente.Surname ?? string.Empty,
-                cliente.DNI ?? string.Empty,
-                cliente.Email ?? string.Empty,
-                cliente.PhoneNumber ?? string.Empty,
+                cliente!.Name!,
+                cliente.Surname!,
+                cliente.DNI!,
+                cliente.Email!,
+                cliente.PhoneNumber!,
                 reserva.MetodoPago,
                 reserva.PrecioTotal,
                 reservaForCreate.Pistas!,
