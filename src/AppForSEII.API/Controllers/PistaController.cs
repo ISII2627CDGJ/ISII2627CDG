@@ -20,33 +20,24 @@ namespace AppForSEII.API.Controllers
             _logger = logger;
         }
 
-        
         [HttpGet]
         [Route("[action]")]
         [ProducesResponseType(typeof(IList<PistaItemDTO>), (int)HttpStatusCode.OK)]
         public async Task<ActionResult<IList<PistaItemDTO>>> GetPistas(string? nombrePista = null, string? tipoDeporte = null)
         {
-            var pistas = await _context.Pistas
+            var pistasQuery = await _context.Pistas
                 .Include(p => p.TipoDeporte)
-                .Where(p =>
-                    (nombrePista == null || p.NombrePista.Contains(nombrePista)) &&
-                    (tipoDeporte == null || (p.TipoDeporte != null && p.TipoDeporte.Nombre == tipoDeporte))
-                )
+                .Where(p => (nombrePista == null || p.NombrePista.Contains(nombrePista)) && (tipoDeporte == null || p.TipoDeporte.Nombre == tipoDeporte))
                 .OrderBy(p => p.NombrePista)
-                .Select(p => new PistaItemDTO(
-                    p.IdPista,
-                    p.NombrePista,
-                    p.NPersonas,
-                    p.Precio,
-                    p.Stock,
-                    p.TipoDeporte != null ? p.TipoDeporte.Nombre : null
-                ))
                 .ToListAsync();
+
+            var pistas = pistasQuery
+                .Select(p => new PistaItemDTO(p.IdPista, p.NombrePista, p.NPersonas, p.Precio, p.Stock, p.TipoDeporte.Nombre))
+                .ToList();
 
             return Ok(pistas);
         }
 
-      
         [HttpGet("{id}")]
         [ProducesResponseType(typeof(PistaDetailDTO), (int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
@@ -61,25 +52,15 @@ namespace AppForSEII.API.Controllers
                 return NotFound();
             }
 
-            var pistaDTO = new PistaDetailDTO(
-                pista.IdPista,
-                pista.NombrePista,
-                pista.NPersonas,
-                pista.Precio,
-                pista.Stock,
-                pista.TipoDeporte?.Id,
-                pista.TipoDeporte?.Nombre
-            );
+            var pistaDTO = new PistaDetailDTO(pista.IdPista, pista.NombrePista, pista.NPersonas, pista.Precio, pista.Stock, pista.TipoDeporte.Id, pista.TipoDeporte.Nombre);
 
             return Ok(pistaDTO);
         }
 
-       
         [HttpPost]
         [Route("[action]")]
         [ProducesResponseType(typeof(PistaDetailDTO), (int)HttpStatusCode.Created)]
         [ProducesResponseType(typeof(ValidationProblemDetails), (int)HttpStatusCode.BadRequest)]
-        [ProducesResponseType(typeof(string), (int)HttpStatusCode.Conflict)]
         public async Task<ActionResult> CreatePista(PistaForCreateDTO pistaForCreate)
         {
             if (string.IsNullOrWhiteSpace(pistaForCreate.NombrePista))
@@ -106,6 +87,10 @@ namespace AppForSEII.API.Controllers
                     ModelState.AddModelError("TipoDeporteId", $"¡Error! El tipo de deporte con ID '{pistaForCreate.TipoDeporteId.Value}' no existe.");
                 }
             }
+            else
+            {
+                ModelState.AddModelError("TipoDeporteId", "¡Error! El tipo de deporte es obligatorio.");
+            }
 
             if (await _context.Pistas.AnyAsync(p => p.NombrePista == pistaForCreate.NombrePista))
             {
@@ -127,26 +112,9 @@ namespace AppForSEII.API.Controllers
             };
 
             _context.Pistas.Add(pista);
+            await _context.SaveChangesAsync();
 
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error al guardar la pista en la base de datos.");
-                return Conflict("Error: " + ex.Message);
-            }
-
-            var pistaDetail = new PistaDetailDTO(
-                pista.IdPista,
-                pista.NombrePista,
-                pista.NPersonas,
-                pista.Precio,
-                pista.Stock,
-                tipoDeporte?.Id,
-                tipoDeporte?.Nombre
-            );
+            var pistaDetail = new PistaDetailDTO(pista.IdPista, pista.NombrePista, pista.NPersonas, pista.Precio, pista.Stock, tipoDeporte!.Id, tipoDeporte.Nombre);
 
             return CreatedAtAction(nameof(GetPista), new { id = pista.IdPista }, pistaDetail);
         }

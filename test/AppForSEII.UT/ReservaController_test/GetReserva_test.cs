@@ -66,6 +66,23 @@ namespace AppForSEII.UT.ReservaController_test
             var mockLogger = new Mock<ILogger<ReservaController>>();
             var controller = new ReservaController(_context, mockLogger.Object);
 
+            var expectedDTO = new ReservaDetailDTO(
+                1,
+                "María",
+                "García",
+                "12345678A",
+                "elena.navarro@uclm.es",
+                "666555444",
+                MetodoPago.Tarjeta,
+                12.0,
+                new List<ReservaItemDTO>
+                {
+                    new ReservaItemDTO(1, "Campo 1", "Fútbol", "22", 50.0, "Sin observaciones")
+                },
+                string.Empty,
+                DateTime.Today.AddDays(1)
+            );
+
             // Act
             var actionResult = await controller.GetReserva(1);
 
@@ -73,10 +90,7 @@ namespace AppForSEII.UT.ReservaController_test
             var okResult = Assert.IsType<OkObjectResult>(actionResult.Result);
             var actualDTO = Assert.IsType<ReservaDetailDTO>(okResult.Value);
 
-            Assert.Equal(1, actualDTO.Id);
-            Assert.Equal("María", actualDTO.NombreUsuario);
-            Assert.Equal("García", actualDTO.ApellidosUsuario);
-            Assert.Equal(12.0, actualDTO.PrecioTotal);
+            Assert.Equal(expectedDTO, actualDTO);
         }
 
         [Fact]
