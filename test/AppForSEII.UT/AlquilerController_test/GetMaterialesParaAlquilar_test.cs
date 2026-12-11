@@ -182,5 +182,34 @@ namespace AppForSEII.UT.AlquilerController_test
             // Assert
             Assert.IsType<BadRequestObjectResult>(result);
         }
+
+        [Fact]
+        [Trait("LevelTesting", "Unit Testing")]
+        public async Task GetMaterialesParaAlquilar_PrecioLimite_test()
+        {
+            // Arrange
+            var mock = new Mock<ILogger<MaterialesController>>();
+            var controller = new MaterialesController(
+                _context,
+                mock.Object
+            );
+
+            // Act
+            var result = await controller.GetMaterialesParaAlquilar(
+                null,
+                30
+            );
+
+            // Assert
+            var okResult = Assert.IsType<OkObjectResult>(result);
+
+            var materialesActuales =
+                Assert.IsAssignableFrom<IList<MaterialParaAlquilarDTO>>(
+                    okResult.Value
+                );
+
+            Assert.Single(materialesActuales);
+            Assert.Equal("Balon de futbol", materialesActuales[0].Nombre);
+        }
     }
 }

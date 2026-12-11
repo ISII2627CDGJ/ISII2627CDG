@@ -145,8 +145,10 @@ namespace AppForSEII.API.Controllers
                 .ToList();
 
             var materiales = await _context.Materials
-                .Where(m => idsMateriales.Contains(m.IdMaterial))
-                .ToListAsync();
+                 .Include(m => m.TipoMaterial)
+                 .Include(m => m.TipoDeporte)
+                 .Where(m => idsMateriales.Contains(m.IdMaterial))
+                 .ToListAsync();
 
             foreach (var item in items)
             {
@@ -159,6 +161,12 @@ namespace AppForSEII.API.Controllers
                         "MaterialesAlquilados",
                         $"El material con ID {item.IdMaterial} no existe.");
                 }
+                else if (item.Cantidad > material.Cantidad)
+                {
+                    ModelState.AddModelError(
+                        "MaterialesAlquilados",
+                        $"No hay suficientes unidades del material {material.Nombre}.");
+                }
             }
 
             if (!ModelState.IsValid)
@@ -170,7 +178,7 @@ namespace AppForSEII.API.Controllers
             // 4. Crear el alquiler
             var alquiler = new Alquiler
             {
-                Cliente=cliente,
+                Cliente = cliente,
                 FechaAlquiler = alquilerForCreate.FechaAlquiler,
                 MetodoPago = alquilerForCreate.MetodoPago,
                 PrecioTotal = 0,
@@ -189,12 +197,12 @@ namespace AppForSEII.API.Controllers
                     Alquiler = alquiler,
                     Cantidad = item.Cantidad,
                     Descripcion = item.Descripcion,
-                    Precio = item.Precio
+                    Precio = (decimal)material.Precio
                 };
 
                 alquiler.MaterialesAlquilados.Add(materialAlquilado);
 
-                alquiler.PrecioTotal += item.Precio * item.Cantidad;
+                alquiler.PrecioTotal += materialAlquilado.Precio * item.Cantidad;
             }
 
             //  Guardar en la base de datos
@@ -214,11 +222,35 @@ namespace AppForSEII.API.Controllers
                     "Se ha producido un error al guardar el alquiler.");
             }
 
-            //  Devolver el alquiler creado
+            // Devolver el alquiler creado
+            var alquilerDetail = new AlquilerDetailDTO
+            {
+                IdAlquiler = alquiler.IdAlquiler,
+                NombreUsuario = cliente.Name ?? string.Empty,
+                ApellidosUsuario = cliente.Surname ?? string.Empty,
+                DNI = cliente.DNI ?? string.Empty,
+                Email = cliente.Email ?? string.Empty,
+                NumeroTelefono = cliente.PhoneNumber ?? string.Empty,
+                FechaAlquiler = alquiler.FechaAlquiler,
+                MetodoPago = alquiler.MetodoPago,
+                PrecioTotal = alquiler.PrecioTotal,
+                MaterialesAlquilados = alquiler.MaterialesAlquilados
+                    .Select(ma => new MaterialAlquiladoItemDTO(
+                        ma.Material.IdMaterial,
+                        ma.Material.Nombre,
+                        ma.Material.TipoMaterial.NombreTipoMaterial,
+                        ma.Material.TipoDeporte.NombreTipoDeporte,
+                        ma.Cantidad,
+                        ma.Precio,
+                        ma.Descripcion
+                    ))
+                    .ToList()
+            };
+
             return CreatedAtAction(
                 nameof(GetDetailsMaterialAlquilado),
                 new { id = alquiler.IdAlquiler },
-                new { alquiler.IdAlquiler });
+                alquilerDetail);
         }
     }
 }
