@@ -58,7 +58,7 @@ namespace AppForSEII.API.Controllers
             if (precioMaximo.HasValue)
             {
                 consulta = consulta.Where(m =>
-                    m.Precio <= precioMaximo.Value);
+                    m.Precio < precioMaximo.Value);
             }
 
             // Ejecutar la consulta y convertir a DTO
